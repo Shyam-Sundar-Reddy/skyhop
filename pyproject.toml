@@ -1,0 +1,28 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "skyhop"
+version = "0.1.0"
+description = "Agentic cloud migration toolkit"
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+dependencies = []
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "ruff>=0.6"]
+
+[project.urls]
+Homepage = "https://github.com/Shyam-Sundar-Reddy/skyhop"
+Repository = "https://github.com/Shyam-Sundar-Reddy/skyhop"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/skyhop"]
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM", "BLE"]
