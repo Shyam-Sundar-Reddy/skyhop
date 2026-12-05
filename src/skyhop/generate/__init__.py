@@ -1,4 +1,20 @@
 from skyhop.generate.emitter import emit
 from skyhop.generate.terraform_mcp import ground, missing_attributes
+from skyhop.generate.validate import (
+    CheckResult,
+    checkov,
+    terraform_plan,
+    terraform_validate,
+    tflint,
+)
 
-__all__ = ["emit", "ground", "missing_attributes"]
+__all__ = [
+    "emit",
+    "ground",
+    "missing_attributes",
+    "CheckResult",
+    "terraform_validate",
+    "terraform_plan",
+    "tflint",
+    "checkov",
+]
