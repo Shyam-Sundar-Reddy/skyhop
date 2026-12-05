@@ -24,7 +24,10 @@ def emit(mapped_resources: list[MappedResource], out_dir: str | Path) -> list[Pa
             **{key: _as_hcl_value(value) for key, value in mapped.attributes.items()},
         )
         text = hcl2.dumps(doc.build())
-        path = out_dir / f"{local_name}.tf"
+        # filename keys on terraform_type + local_name, not local_name alone:
+        # two different GCP resources (e.g. a subnet and a DNS zone) can share
+        # a local name, and local_name-only filenames silently overwrote one.
+        path = out_dir / f"{mapped.terraform_type}_{local_name}.tf"
         _assert_safe(text, path)
         path.write_text(text)
         written.append(path)
