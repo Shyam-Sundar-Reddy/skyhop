@@ -1,0 +1,33 @@
+{
+  "kind_to_terraform_type": {
+    "compute.network": "aws_vpc",
+    "compute.subnetwork": "aws_subnet",
+    "compute.firewall": "aws_security_group",
+    "compute.instance": "aws_instance",
+    "compute.disk": "aws_ebs_volume",
+    "compute.address": "aws_eip",
+    "storage.bucket": "aws_s3_bucket",
+    "sql.instance": "aws_db_instance",
+    "dns.zone": "aws_route53_zone",
+    "iam.service_account": "aws_iam_role"
+  },
+  "machine_type_to_instance_type": {
+    "e2-small": "t3.small",
+    "e2-medium": "t3.medium",
+    "e2-standard-4": "t3.xlarge"
+  },
+  "database_version_to_engine": {
+    "POSTGRES_15": { "engine": "postgres", "engine_version": "15" },
+    "MYSQL_8_0": { "engine": "mysql", "engine_version": "8.0" }
+  },
+  "ec2_trust_policy": {
+    "Version": "2012-10-17",
+    "Statement": [
+      {
+        "Effect": "Allow",
+        "Principal": { "Service": "ec2.amazonaws.com" },
+        "Action": "sts:AssumeRole"
+      }
+    ]
+  }
+}

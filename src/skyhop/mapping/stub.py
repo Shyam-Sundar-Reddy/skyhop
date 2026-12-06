@@ -8,49 +8,20 @@ module is deleted once mapping/engine.py exists.
 """
 
 import json
+from pathlib import Path
 
 from pydantic import BaseModel
 
 from skyhop.model import Resource, ResourceGraph
 
-MACHINE_TYPE_TO_INSTANCE_TYPE = {
-    "e2-small": "t3.small",
-    "e2-medium": "t3.medium",
-    "e2-standard-4": "t3.xlarge",
-}
-
-DATABASE_VERSION_TO_ENGINE = {
-    "POSTGRES_15": ("postgres", "15"),
-    "MYSQL_8_0": ("mysql", "8.0"),
-}
+_LOOKUP_TABLES = json.loads((Path(__file__).parent / "data" / "lookup_tables.json").read_text())
 
 # kind -> AWS terraform_type, so a relation's target id can be turned into a
 # same-run Terraform reference without a second lookup table.
-KIND_TO_TERRAFORM_TYPE = {
-    "compute.network": "aws_vpc",
-    "compute.subnetwork": "aws_subnet",
-    "compute.firewall": "aws_security_group",
-    "compute.instance": "aws_instance",
-    "compute.disk": "aws_ebs_volume",
-    "compute.address": "aws_eip",
-    "storage.bucket": "aws_s3_bucket",
-    "sql.instance": "aws_db_instance",
-    "dns.zone": "aws_route53_zone",
-    "iam.service_account": "aws_iam_role",
-}
-
-EC2_TRUST_POLICY = json.dumps(
-    {
-        "Version": "2012-10-17",
-        "Statement": [
-            {
-                "Effect": "Allow",
-                "Principal": {"Service": "ec2.amazonaws.com"},
-                "Action": "sts:AssumeRole",
-            }
-        ],
-    }
-)
+KIND_TO_TERRAFORM_TYPE: dict[str, str] = _LOOKUP_TABLES["kind_to_terraform_type"]
+MACHINE_TYPE_TO_INSTANCE_TYPE: dict[str, str] = _LOOKUP_TABLES["machine_type_to_instance_type"]
+DATABASE_VERSION_TO_ENGINE: dict[str, dict[str, str]] = _LOOKUP_TABLES["database_version_to_engine"]
+EC2_TRUST_POLICY = json.dumps(_LOOKUP_TABLES["ec2_trust_policy"])
 
 
 class Ref(str):
@@ -170,16 +141,17 @@ def _map_storage_bucket(resource: Resource, graph: ResourceGraph) -> MappedResou
 
 
 def _map_sql_instance(resource: Resource, graph: ResourceGraph) -> MappedResource:
-    engine, engine_version = DATABASE_VERSION_TO_ENGINE.get(
-        resource.attributes.get("database_version", ""), ("postgres", "15")
+    engine_info = DATABASE_VERSION_TO_ENGINE.get(
+        resource.attributes.get("database_version", ""),
+        {"engine": "postgres", "engine_version": "15"},
     )
     return MappedResource(
         source_id=resource.id,
         terraform_type="aws_db_instance",
         name=resource.attributes.get("name", resource.id),
         attributes={
-            "engine": engine,
-            "engine_version": engine_version,
+            "engine": engine_info["engine"],
+            "engine_version": engine_info["engine_version"],
             # required by the aws_db_instance schema; kept minimal/placeholder
             # on purpose - real sizing/credentials are Phase 3's job.
             "instance_class": "db.t3.medium",
