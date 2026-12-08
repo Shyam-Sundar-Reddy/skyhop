@@ -4,5 +4,7 @@ from: { provider: gcp, kind: compute.address }
 to: { provider: aws, terraform_type: aws_eip }
 confidence: high
 attributes: []
+defaults:
+  domain: "vpc"
 caveats: []
 rationale: "Direct static-IP equivalent."

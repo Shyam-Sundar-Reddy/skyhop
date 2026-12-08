@@ -30,7 +30,19 @@ class AttributeRule(BaseModel):
     source: str = Field(alias="from")
     target: str = Field(alias="to")
     table: str | None = None
+    template: str | None = None
     on_missing: str = "gap"
+
+    model_config = {"populate_by_name": True}
+
+
+class RelationRule(BaseModel):
+    """Resolves target_attribute via a graph relation to a resource of
+    target_kind, instead of a plain attribute on the source resource itself
+    (e.g. a subnet's vpc_id, derived from its relation to a GCP network)."""
+
+    target_attribute: str = Field(alias="to")
+    target_kind: str
 
     model_config = {"populate_by_name": True}
 
@@ -42,6 +54,8 @@ class Rule(BaseModel):
     to: ToRef
     confidence: str
     attributes: list[AttributeRule] = []
+    relations: list[RelationRule] = []
+    defaults: dict = {}
     caveats: list[str] = []
     rationale: str = ""
 

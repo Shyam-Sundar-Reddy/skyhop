@@ -13,7 +13,7 @@ from conftest import requires_localstack
 
 from skyhop.generate import emit
 from skyhop.mapping import map_graph
-from skyhop.mapping.stub import MappedResource
+from skyhop.mapping.engine import MappedResource
 from skyhop.providers.gcp import parse_directory
 
 FIXTURE_DIR = Path(__file__).parents[1] / "fixtures" / "v0-sample"
@@ -68,7 +68,7 @@ def test_apply_and_destroy_localstack_friendly_resources(tmp_path: Path, localst
     if terraform_bin is None:
         pytest.skip("terraform is not installed/on PATH")
 
-    mapped = _localstack_friendly(map_graph(parse_directory(FIXTURE_DIR)))
+    mapped = _localstack_friendly(map_graph(parse_directory(FIXTURE_DIR)).mapped)
     assert mapped, "fixture produced no LocalStack-friendly resources to apply"
     emit(mapped, tmp_path)
     (tmp_path / "providers.tf").write_text(PROVIDERS_TF.format(endpoint=localstack_endpoint))

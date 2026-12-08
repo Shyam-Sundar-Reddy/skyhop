@@ -37,7 +37,9 @@ def test_missing_attribute_with_on_missing_default_is_skipped_without_a_gap():
     )
     result = map_graph(graph, rules=RULES)
     assert result.gaps == []
-    assert result.mapped[0].attributes == {}
+    # no GCP source attribute resolved - the AWS-side defaults are the
+    # whole of what gets set.
+    assert result.mapped[0].attributes == {"size": 10, "availability_zone": "us-east-1a"}
 
 
 def test_table_lookup_tier2():
@@ -53,7 +55,7 @@ def test_table_lookup_tier2():
     )
     result = map_graph(graph, rules=RULES)
     assert result.gaps == []
-    assert result.mapped[0].attributes == {"instance_type": "t3.medium"}
+    assert result.mapped[0].attributes["instance_type"] == "t3.medium"
 
 
 def test_table_lookup_resolves_a_dict_shaped_table_entry_by_target_name():
@@ -69,7 +71,9 @@ def test_table_lookup_resolves_a_dict_shaped_table_entry_by_target_name():
     )
     result = map_graph(graph, rules=RULES)
     assert result.gaps == []
-    assert result.mapped[0].attributes == {"engine": "postgres"}
+    attributes = result.mapped[0].attributes
+    assert attributes["engine"] == "postgres"
+    assert attributes["engine_version"] == "15"
 
 
 def test_unresolved_table_lookup_with_on_missing_gap_reports_a_gap():
@@ -84,11 +88,52 @@ def test_unresolved_table_lookup_with_on_missing_gap_reports_a_gap():
         ]
     )
     result = map_graph(graph, rules=RULES)
-    assert result.mapped[0].attributes == {}
+    assert "instance_type" not in result.mapped[0].attributes
     assert len(result.gaps) == 1
     gap = result.gaps[0]
     assert gap.resource_id == "gcp.compute.instance.web"
     assert gap.attribute == "instance_type"
+
+
+def test_relation_rule_resolves_to_a_same_run_terraform_reference():
+    graph = ResourceGraph(
+        resources=[
+            Resource(
+                id="google_compute_network.vpc",
+                kind="compute.network",
+                source_type="google_compute_network",
+                attributes={},
+            ),
+            Resource(
+                id="google_compute_subnetwork.app",
+                kind="compute.subnetwork",
+                source_type="google_compute_subnetwork",
+                attributes={"ip_cidr_range": "10.0.1.0/24"},
+                relations=[{"type": "references", "target": "google_compute_network.vpc"}],
+            ),
+        ]
+    )
+    result = map_graph(graph, rules=RULES)
+    assert result.gaps == []
+    subnet = next(m for m in result.mapped if m.source_id == "google_compute_subnetwork.app")
+    assert subnet.attributes["vpc_id"] == "aws_vpc.vpc.id"
+
+
+def test_relation_rule_with_no_matching_relation_reports_a_gap():
+    graph = ResourceGraph(
+        resources=[
+            Resource(
+                id="google_compute_subnetwork.app",
+                kind="compute.subnetwork",
+                source_type="google_compute_subnetwork",
+                attributes={"ip_cidr_range": "10.0.1.0/24"},
+            ),
+        ]
+    )
+    result = map_graph(graph, rules=RULES)
+    assert "vpc_id" not in result.mapped[0].attributes
+    assert len(result.gaps) == 1
+    assert result.gaps[0].attribute == "vpc_id"
 
 
 def test_unsupported_kind_is_reported_not_silently_dropped():

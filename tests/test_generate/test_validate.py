@@ -144,7 +144,7 @@ def test_checkov_passes_with_no_failed_checks(tmp_path: Path, monkeypatch):
 
 @pytest.mark.skipif(_find_terraform() is None, reason="terraform is not installed/on PATH")
 def test_v0_fixture_passes_real_terraform_validate_and_plan(tmp_path: Path):
-    mapped = map_graph(parse_directory(FIXTURE_DIR))
+    mapped = map_graph(parse_directory(FIXTURE_DIR)).mapped
     emit(mapped, tmp_path)
     (tmp_path / "providers.tf").write_text(PROVIDERS_TF)
     terraform_bin = _find_terraform()

@@ -8,6 +8,16 @@ attributes:
     to: engine
     table: database_version_to_engine
     on_missing: gap
+  - from: database_version
+    to: engine_version
+    table: database_version_to_engine
+    on_missing: gap
+defaults:
+  instance_class: "db.t3.medium"
+  allocated_storage: 20
+  username: "app_admin"
+  # avoids a hard-coded password: AWS manages it in Secrets Manager.
+  manage_master_user_password: true
 caveats:
   - "instance_class and allocated_storage have no GCP source attribute
     mapped here yet - sizing needs a real lookup, not a placeholder."

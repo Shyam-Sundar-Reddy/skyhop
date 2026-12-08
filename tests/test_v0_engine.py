@@ -1,9 +1,8 @@
-"""Phase 1 exit test (phase.md): parse -> hardcoded-map -> emit ->
-validate/plan, proven end to end on the v0 fixture before the real rule
-engine (Phase 3) exists. tflint/checkov run too but only inform the report -
-goal.md's exit bar is "zero findings, or an explained exception," not an
-automatic failure, and a stand-in mapping is expected to trip hardening
-checks that Phase 3's real rules will address.
+"""v0 engine exit test (phase.md): parse -> map -> emit -> validate/plan,
+proven end to end on the v0 fixture against the real versioned rule engine
+(Phase 3). tflint/checkov run too but only inform the report - goal.md's
+exit bar is "zero findings, or an explained exception," not an automatic
+failure.
 """
 
 import glob
@@ -56,10 +55,12 @@ def test_v0_engine_parses_maps_emits_and_validates_the_fixture_end_to_end(tmp_pa
     graph = parse_directory(FIXTURE_DIR)
     assert len(graph.resources) == 10
 
-    mapped = map_graph(graph)
-    assert len(mapped) == 10, "every v0 resource kind must have a mapper"
+    result = map_graph(graph)
+    assert result.unsupported == [], "every v0 resource kind must have a rule"
+    assert result.gaps == [], result.gaps
+    assert len(result.mapped) == 10
 
-    written = emit(mapped, tmp_path)
+    written = emit(result.mapped, tmp_path)
     assert len(written) == 10, "no two resources should collide on one output file"
 
     (tmp_path / "providers.tf").write_text(PROVIDERS_TF)

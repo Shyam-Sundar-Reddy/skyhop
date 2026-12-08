@@ -7,6 +7,16 @@ attributes:
   - from: ip_cidr_range
     to: cidr_block
     on_missing: default
+  - from: region
+    to: availability_zone
+    template: "{value}a"
+    on_missing: default
+relations:
+  - to: vpc_id
+    target_kind: compute.network
+defaults:
+  cidr_block: "10.0.1.0/24"
+  availability_zone: "us-east-1a"
 caveats:
   - "Needs an explicit availability-zone assignment; GCP subnets are
     regional, AWS subnets are zonal."

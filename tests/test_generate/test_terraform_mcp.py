@@ -5,7 +5,7 @@ from skyhop.generate.terraform_mcp import (
     ground,
     missing_attributes,
 )
-from skyhop.mapping.stub import MappedResource
+from skyhop.mapping.engine import MappedResource
 
 AWS_SUBNET_DOCS = """
 ## Argument Reference

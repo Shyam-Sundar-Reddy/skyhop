@@ -4,14 +4,14 @@ import pytest
 
 from skyhop.generate import emit
 from skyhop.mapping import map_graph
-from skyhop.mapping.stub import MappedResource
+from skyhop.mapping.engine import MappedResource
 from skyhop.providers.gcp import parse_directory
 
 FIXTURE_DIR = Path(__file__).parents[2] / "fixtures" / "v0-sample"
 
 
 def test_emits_one_tf_file_per_mapped_resource(tmp_path: Path):
-    mapped = map_graph(parse_directory(FIXTURE_DIR))
+    mapped = map_graph(parse_directory(FIXTURE_DIR)).mapped
 
     written = emit(mapped, tmp_path)
 
@@ -53,7 +53,7 @@ def test_resources_sharing_a_local_name_do_not_collide_on_filename(tmp_path: Pat
 
 
 def test_subnet_emits_quoted_literal_and_unquoted_reference(tmp_path: Path):
-    mapped = map_graph(parse_directory(FIXTURE_DIR))
+    mapped = map_graph(parse_directory(FIXTURE_DIR)).mapped
 
     emit(mapped, tmp_path)
 
@@ -65,7 +65,7 @@ def test_subnet_emits_quoted_literal_and_unquoted_reference(tmp_path: Path):
 
 
 def test_db_instance_has_no_literal_password_line(tmp_path: Path):
-    mapped = map_graph(parse_directory(FIXTURE_DIR))
+    mapped = map_graph(parse_directory(FIXTURE_DIR)).mapped
 
     emit(mapped, tmp_path)
 
@@ -75,7 +75,7 @@ def test_db_instance_has_no_literal_password_line(tmp_path: Path):
 
 
 def test_iam_role_assume_role_policy_escapes_embedded_quotes(tmp_path: Path):
-    mapped = map_graph(parse_directory(FIXTURE_DIR))
+    mapped = map_graph(parse_directory(FIXTURE_DIR)).mapped
 
     emit(mapped, tmp_path)
 

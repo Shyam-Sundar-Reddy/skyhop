@@ -3,7 +3,7 @@ from pathlib import Path
 
 import hcl2
 
-from skyhop.mapping.stub import MappedResource, Ref
+from skyhop.mapping.engine import MappedResource, Ref
 
 _PROVISIONER_PATTERN = re.compile(r"(local|remote)-exec", re.IGNORECASE)
 _HARD_CODED_PASSWORD_PATTERN = re.compile(r"(?m)^\s*password\s*=")

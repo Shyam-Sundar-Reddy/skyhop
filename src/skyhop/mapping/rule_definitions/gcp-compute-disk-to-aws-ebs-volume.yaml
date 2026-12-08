@@ -10,5 +10,8 @@ attributes:
   - from: zone
     to: availability_zone
     on_missing: default
+defaults:
+  size: 10
+  availability_zone: "us-east-1a"
 caveats: []
 rationale: "Direct block-storage equivalent."

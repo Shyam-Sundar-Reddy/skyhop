@@ -8,6 +8,8 @@ attributes:
     to: instance_type
     table: machine_type_to_instance_type
     on_missing: gap
+defaults:
+  ami: "ami-00000000000000000"
 caveats:
   - "Local SSD has no direct equivalent; use instance store or EBS."
   - "AMI selection is not covered by this rule and needs a real lookup."

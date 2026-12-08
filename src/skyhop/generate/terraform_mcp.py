@@ -24,7 +24,7 @@ check) has full unit coverage below.
 import re
 from typing import Protocol
 
-from skyhop.mapping.stub import MappedResource
+from skyhop.mapping.engine import MappedResource
 
 DEFAULT_SERVER_COMMAND = ["docker", "run", "-i", "--rm", "hashicorp/terraform-mcp-server:1.5.0"]
 
