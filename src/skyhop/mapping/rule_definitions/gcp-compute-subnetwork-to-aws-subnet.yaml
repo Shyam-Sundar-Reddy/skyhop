@@ -1,0 +1,13 @@
+id: gcp-compute-subnetwork-to-aws-subnet
+version: 1
+from: { provider: gcp, kind: compute.subnetwork }
+to: { provider: aws, terraform_type: aws_subnet }
+confidence: high
+attributes:
+  - from: ip_cidr_range
+    to: cidr_block
+    on_missing: default
+caveats:
+  - "Needs an explicit availability-zone assignment; GCP subnets are
+    regional, AWS subnets are zonal."
+rationale: "Direct regional-to-zonal subnet equivalent."

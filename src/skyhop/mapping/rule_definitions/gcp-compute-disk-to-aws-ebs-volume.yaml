@@ -1,0 +1,14 @@
+id: gcp-compute-disk-to-aws-ebs-volume
+version: 1
+from: { provider: gcp, kind: compute.disk }
+to: { provider: aws, terraform_type: aws_ebs_volume }
+confidence: high
+attributes:
+  - from: size
+    to: size
+    on_missing: default
+  - from: zone
+    to: availability_zone
+    on_missing: default
+caveats: []
+rationale: "Direct block-storage equivalent."

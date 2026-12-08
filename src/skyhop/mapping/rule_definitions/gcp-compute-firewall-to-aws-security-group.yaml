@@ -1,0 +1,11 @@
+id: gcp-compute-firewall-to-aws-security-group
+version: 1
+from: { provider: gcp, kind: compute.firewall }
+to: { provider: aws, terraform_type: aws_security_group }
+confidence: medium
+attributes: []
+caveats:
+  - "Rule model differs: GCP firewall rules are stateful, priority- and
+    tag-based; AWS security groups are allow-list only with no priority.
+    Needs manual review of rule semantics, not just syntax."
+rationale: "Closest network-filtering equivalent; semantics need review."

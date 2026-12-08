@@ -1,0 +1,14 @@
+id: gcp-sql-instance-to-aws-db-instance
+version: 1
+from: { provider: gcp, kind: sql.instance }
+to: { provider: aws, terraform_type: aws_db_instance }
+confidence: medium
+attributes:
+  - from: database_version
+    to: engine
+    table: database_version_to_engine
+    on_missing: gap
+caveats:
+  - "instance_class and allocated_storage have no GCP source attribute
+    mapped here yet - sizing needs a real lookup, not a placeholder."
+rationale: "Closest managed-relational-database equivalent."

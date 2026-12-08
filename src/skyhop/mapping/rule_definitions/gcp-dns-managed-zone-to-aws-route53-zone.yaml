@@ -1,0 +1,11 @@
+id: gcp-dns-managed-zone-to-aws-route53-zone
+version: 1
+from: { provider: gcp, kind: dns.zone }
+to: { provider: aws, terraform_type: aws_route53_zone }
+confidence: high
+attributes:
+  - from: dns_name
+    to: name
+    on_missing: gap
+caveats: []
+rationale: "Direct managed-DNS-zone equivalent."

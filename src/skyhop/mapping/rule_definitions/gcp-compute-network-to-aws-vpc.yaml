@@ -1,0 +1,10 @@
+id: gcp-compute-network-to-aws-vpc
+version: 1
+from: { provider: gcp, kind: compute.network }
+to: { provider: aws, terraform_type: aws_vpc }
+confidence: high
+attributes: []
+caveats:
+  - "GCP VPCs are global; AWS VPCs are regional. A GCP network with
+    subnets in multiple regions needs one AWS VPC per region."
+rationale: "Closest network-container equivalent on each side."

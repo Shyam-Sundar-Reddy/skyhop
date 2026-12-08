@@ -1,0 +1,14 @@
+id: gcp-compute-instance-to-aws-instance
+version: 1
+from: { provider: gcp, kind: compute.instance }
+to: { provider: aws, terraform_type: aws_instance }
+confidence: high
+attributes:
+  - from: machine_type
+    to: instance_type
+    table: machine_type_to_instance_type
+    on_missing: gap
+caveats:
+  - "Local SSD has no direct equivalent; use instance store or EBS."
+  - "AMI selection is not covered by this rule and needs a real lookup."
+rationale: "Closest general-purpose compute equivalent."

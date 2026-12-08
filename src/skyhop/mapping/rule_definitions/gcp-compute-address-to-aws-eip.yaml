@@ -1,0 +1,8 @@
+id: gcp-compute-address-to-aws-eip
+version: 1
+from: { provider: gcp, kind: compute.address }
+to: { provider: aws, terraform_type: aws_eip }
+confidence: high
+attributes: []
+caveats: []
+rationale: "Direct static-IP equivalent."
