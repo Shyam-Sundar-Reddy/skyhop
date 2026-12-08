@@ -50,6 +50,7 @@ class MappedResource(BaseModel):
     name: str
     attributes: dict = {}
     caveats: list[str] = []
+    confidence: str = "unknown"
 
 
 class MappingResult(BaseModel):
@@ -167,6 +168,7 @@ def map_graph(
                 name=resource.attributes.get("name", resource.id),
                 attributes=attributes,
                 caveats=rule.caveats,
+                confidence=rule.confidence,
             )
         )
     return result
