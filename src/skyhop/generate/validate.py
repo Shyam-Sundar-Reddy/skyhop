@@ -12,7 +12,10 @@ raising - `subprocess.run` raises `OSError` for both cases (not just the
 `FileNotFoundError` subclass for "missing"), so both are caught the same way.
 """
 
+import glob
 import json
+import os
+import shutil
 import subprocess
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -38,6 +41,19 @@ def _run(command: list[str], cwd: Path) -> subprocess.CompletedProcess | None:
 def _unavailable(name: str) -> CheckResult:
     tool = name.split()[0]
     return CheckResult(name, passed=True, available=False, output=f"{tool} not available - skipped")
+
+
+def find_terraform() -> str | None:
+    """Locate a terraform binary - shutil.which first, falling back to the
+    winget install path Windows uses when terraform isn't on PATH."""
+    found = shutil.which("terraform")
+    if found:
+        return found
+    winget_glob = os.path.expandvars(
+        r"%LOCALAPPDATA%\Microsoft\WinGet\Packages\Hashicorp.Terraform_*\terraform.exe"
+    )
+    matches = glob.glob(winget_glob)
+    return matches[0] if matches else None
 
 
 def terraform_validate(directory: str | Path, terraform_bin: str = "terraform") -> CheckResult:
