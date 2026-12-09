@@ -9,16 +9,21 @@ now so later phases only need to fill in a node body, not reshape the
 graph.
 """
 
+from collections.abc import Callable
+
 from langgraph.checkpoint.base import BaseCheckpointSaver
 from langgraph.checkpoint.memory import MemorySaver
 from langgraph.graph import END, START, StateGraph
 from langgraph.graph.state import CompiledStateGraph
+from opentelemetry import trace
+from opentelemetry.sdk.trace import TracerProvider
 
 from skyhop.generate import emit, find_terraform, terraform_validate
 from skyhop.mapping import map_graph
 from skyhop.pipeline.state import RunState
 from skyhop.providers.gcp import parse_directory
 from skyhop.report import build_report
+from skyhop.telemetry.otel import SERVICE_NAME
 
 
 def discover(state: RunState) -> dict:
@@ -74,13 +79,28 @@ NODES = [
 ]
 
 
-def build_graph() -> StateGraph:
+def _traced(node_name: str, fn: Callable, tracer_provider: TracerProvider | None) -> Callable:
+    """Wraps a node so every real invocation gets its own child span under
+    whatever span is current when the graph runs (run_span(), normally).
+    Uses the global tracer provider when none is given - OTel's own no-op
+    default - so a graph run with no telemetry configured still works,
+    it just doesn't record anything."""
+
+    def wrapped(state: RunState) -> dict:
+        tracer = trace.get_tracer(SERVICE_NAME, tracer_provider=tracer_provider)
+        with tracer.start_as_current_span(f"skyhop.node.{node_name}"):
+            return fn(state)
+
+    return wrapped
+
+
+def build_graph(tracer_provider: TracerProvider | None = None) -> StateGraph:
     """The uncompiled graph - exposed separately from compile_graph() so a
     caller can attach a checkpointer, interrupt points, etc. before
     compiling."""
     graph = StateGraph(RunState)
     for name, node in NODES:
-        graph.add_node(name, node)
+        graph.add_node(name, _traced(name, node, tracer_provider))
 
     graph.add_edge(START, NODES[0][0])
     for (name, _), (next_name, _) in zip(NODES[:-1], NODES[1:], strict=True):
@@ -90,7 +110,9 @@ def build_graph() -> StateGraph:
 
 
 def compile_graph(
-    checkpointer: BaseCheckpointSaver | None = None, **compile_kwargs
+    checkpointer: BaseCheckpointSaver | None = None,
+    tracer_provider: TracerProvider | None = None,
+    **compile_kwargs,
 ) -> CompiledStateGraph:
     """Compiles with a checkpointer by default (phase.md 4.2: "the run's
     state shape, checkpointed so a run is resumable") - an in-memory
@@ -100,4 +122,4 @@ def compile_graph(
     identifying the run."""
     if checkpointer is None:
         checkpointer = MemorySaver()
-    return build_graph().compile(checkpointer=checkpointer, **compile_kwargs)
+    return build_graph(tracer_provider).compile(checkpointer=checkpointer, **compile_kwargs)
