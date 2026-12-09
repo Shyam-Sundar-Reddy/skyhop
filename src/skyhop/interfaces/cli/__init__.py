@@ -1,16 +1,17 @@
 """skyhop CLI (Phase 3.7, goal.md §7) - `skyhop map` is the one command
-that runs the v0 engine end to end: parse -> map -> emit -> validate ->
-report.
+that runs the v0 engine end to end. As of Phase 4, it runs through the
+LangGraph pipeline (pipeline/graph.py) - checkpointed and traced - instead
+of calling parse/map/emit/validate directly: discover -> normalize -> map
+-> document -> cost -> approve -> generate -> validate.
 """
 
+import uuid
 from pathlib import Path
 
 import typer
 
-from skyhop.generate import emit, find_terraform, terraform_validate
-from skyhop.mapping import map_graph
-from skyhop.providers.gcp import parse_directory
-from skyhop.report import build_report
+from skyhop.pipeline import RunState, compile_graph
+from skyhop.telemetry import configure, run_span
 
 app = typer.Typer(add_completion=False, no_args_is_help=True)
 
@@ -28,18 +29,22 @@ def map_command(
     ),
 ) -> None:
     """Parse GCP Terraform, map it to AWS, emit Terraform, validate, and report."""
-    graph = parse_directory(source)
-    result = map_graph(graph)
-    emit(result.mapped, out)
+    run_id = uuid.uuid4().hex
+    provider = configure()
+    compiled = compile_graph(tracer_provider=provider)
+    config = {"configurable": {"thread_id": run_id}}
 
-    terraform_bin = find_terraform()
-    if terraform_bin is not None:
-        validation = terraform_validate(out, terraform_bin=terraform_bin)
-        if not validation.passed:
-            typer.echo(validation.output, err=True)
-            raise typer.Exit(code=1)
+    with run_span(provider, run_id=run_id):
+        final_state = compiled.invoke(
+            RunState(source_dir=str(source), out_dir=str(out)), config=config
+        )
 
-    typer.echo(build_report(result))
+    validation = final_state["validation"]
+    if validation is not None and not validation.passed:
+        typer.echo(validation.output, err=True)
+        raise typer.Exit(code=1)
+
+    typer.echo(final_state["report"])
 
 
 def main() -> None:
