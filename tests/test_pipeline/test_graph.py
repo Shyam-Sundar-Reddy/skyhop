@@ -15,11 +15,17 @@ from skyhop.report import build_report
 FIXTURE_DIR = Path(__file__).parents[2] / "fixtures" / "v0-sample"
 
 
+def _config(thread_id: str) -> dict:
+    return {"configurable": {"thread_id": thread_id}}
+
+
 def test_graph_runs_every_node_in_order(tmp_path: Path):
     compiled = compile_graph()
     out_dir = tmp_path / "out"
 
-    final_state = compiled.invoke(RunState(source_dir=str(FIXTURE_DIR), out_dir=str(out_dir)))
+    final_state = compiled.invoke(
+        RunState(source_dir=str(FIXTURE_DIR), out_dir=str(out_dir)), config=_config("run-order")
+    )
 
     assert final_state["graph"] is not None
     assert final_state["mapping_result"] is not None
@@ -34,7 +40,9 @@ def test_graph_result_matches_the_direct_call_path(tmp_path: Path):
 
     compiled = compile_graph()
     out_dir = tmp_path / "out"
-    final_state = compiled.invoke(RunState(source_dir=str(FIXTURE_DIR), out_dir=str(out_dir)))
+    final_state = compiled.invoke(
+        RunState(source_dir=str(FIXTURE_DIR), out_dir=str(out_dir)), config=_config("run-parity")
+    )
 
     assert {m.source_id for m in final_state["mapping_result"].mapped} == {
         m.source_id for m in direct_result.mapped
@@ -58,7 +66,9 @@ def test_generate_actually_writes_the_terraform_files(tmp_path: Path):
     out_dir = tmp_path / "out"
     compiled = compile_graph()
 
-    final_state = compiled.invoke(RunState(source_dir=str(FIXTURE_DIR), out_dir=str(out_dir)))
+    final_state = compiled.invoke(
+        RunState(source_dir=str(FIXTURE_DIR), out_dir=str(out_dir)), config=_config("run-write")
+    )
 
     written = list(out_dir.glob("*.tf"))
     assert len(written) == 10
@@ -71,7 +81,8 @@ def test_emit_called_directly_matches_the_graphs_generate_node(tmp_path: Path):
 
     compiled = compile_graph()
     final_state = compiled.invoke(
-        RunState(source_dir=str(FIXTURE_DIR), out_dir=str(tmp_path / "graph"))
+        RunState(source_dir=str(FIXTURE_DIR), out_dir=str(tmp_path / "graph")),
+        config=_config("run-emit-parity"),
     )
     graph_written = {Path(p).name for p in final_state["written_paths"]}
 

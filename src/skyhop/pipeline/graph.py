@@ -9,6 +9,8 @@ now so later phases only need to fill in a node body, not reshape the
 graph.
 """
 
+from langgraph.checkpoint.base import BaseCheckpointSaver
+from langgraph.checkpoint.memory import MemorySaver
 from langgraph.graph import END, START, StateGraph
 from langgraph.graph.state import CompiledStateGraph
 
@@ -87,5 +89,15 @@ def build_graph() -> StateGraph:
     return graph
 
 
-def compile_graph(**compile_kwargs) -> CompiledStateGraph:
-    return build_graph().compile(**compile_kwargs)
+def compile_graph(
+    checkpointer: BaseCheckpointSaver | None = None, **compile_kwargs
+) -> CompiledStateGraph:
+    """Compiles with a checkpointer by default (phase.md 4.2: "the run's
+    state shape, checkpointed so a run is resumable") - an in-memory
+    MemorySaver unless the caller supplies a different one (e.g. a
+    persistent store in a later phase). Once a checkpointer is attached,
+    every invoke() needs a `config={"configurable": {"thread_id": ...}}`
+    identifying the run."""
+    if checkpointer is None:
+        checkpointer = MemorySaver()
+    return build_graph().compile(checkpointer=checkpointer, **compile_kwargs)
