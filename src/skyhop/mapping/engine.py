@@ -51,6 +51,8 @@ class MappedResource(BaseModel):
     attributes: dict = {}
     caveats: list[str] = []
     confidence: str = "unknown"
+    rule_id: str = ""
+    tier: int = 0
 
 
 class MappingResult(BaseModel):
@@ -61,6 +63,20 @@ class MappingResult(BaseModel):
 
 def _load_lookup_tables() -> dict:
     return json.loads(LOOKUP_TABLES_PATH.read_text())
+
+
+def _tier_for_rule(rule: Rule) -> int:
+    """goal.md §12's migration.tier, derived from which mechanism the rule
+    actually needs to resolve its attributes - the highest tier any part
+    of the rule uses: 3 if it resolves anything via a graph relation
+    (e.g. a subnet's vpc_id), else 2 if it uses a lookup table, else 1 for
+    a purely direct/default mapping. Tier 4 (unsupported) is assigned by
+    the caller - it never reaches a matched rule at all."""
+    if any(relation for relation in rule.relations):
+        return 3
+    if any(attr.table for attr in rule.attributes):
+        return 2
+    return 1
 
 
 def _resolve_table_value(table: dict, key: str, target: str):
@@ -169,6 +185,8 @@ def map_graph(
                 attributes=attributes,
                 caveats=rule.caveats,
                 confidence=rule.confidence,
+                rule_id=rule.id,
+                tier=_tier_for_rule(rule),
             )
         )
     return result

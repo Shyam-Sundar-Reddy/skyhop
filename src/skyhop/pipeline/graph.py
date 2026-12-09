@@ -27,7 +27,9 @@ from skyhop.telemetry.otel import SERVICE_NAME
 
 
 def discover(state: RunState) -> dict:
-    return {"graph": parse_directory(state.source_dir)}
+    graph = parse_directory(state.source_dir)
+    trace.get_current_span().set_attribute("migration.resource_count", len(graph.resources))
+    return {"graph": graph}
 
 
 def normalize(state: RunState) -> dict:
@@ -38,7 +40,23 @@ def normalize(state: RunState) -> dict:
 
 
 def map_resources(state: RunState) -> dict:
-    return {"mapping_result": map_graph(state.graph)}
+    result = map_graph(state.graph)
+    span = trace.get_current_span()
+    for mapped in result.mapped:
+        span.add_event(
+            "migration.resource_mapped",
+            attributes={
+                "migration.resource_id": mapped.source_id,
+                "migration.rule_id": mapped.rule_id,
+                "migration.tier": mapped.tier,
+            },
+        )
+    for source_id in result.unsupported:
+        span.add_event(
+            "migration.resource_unsupported",
+            attributes={"migration.resource_id": source_id, "migration.tier": 4},
+        )
+    return {"mapping_result": result}
 
 
 def document(state: RunState) -> dict:

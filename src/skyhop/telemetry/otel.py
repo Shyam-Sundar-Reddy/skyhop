@@ -1,7 +1,10 @@
-"""OpenTelemetry SDK setup (Phase 4.3, goal.md §12) - a tracer provider
-with a console exporter by default, and a context manager for the one
-root span a pipeline run gets. Per-node child spans and migration.*
-custom attributes are wired in separately (the next two commits).
+"""OpenTelemetry SDK setup (Phase 4.3/4.4, goal.md §12) - a tracer
+provider with a console exporter by default, and a context manager for
+the one root span a pipeline run gets, carrying the run-level
+migration.* attributes (run_id, source/target provider). Per-node spans
+live in pipeline/graph.py; the remaining migration.* attributes
+(resource_count, rule_id, tier) are set on those node spans, closer to
+where each fact actually becomes known.
 """
 
 from collections.abc import Iterator
@@ -39,9 +42,21 @@ def configure() -> TracerProvider:
 
 
 @contextmanager
-def run_span(provider: TracerProvider) -> Iterator[Span]:
-    """The one root span a pipeline run gets - every node's span (next
-    commit) is a child of this."""
+def run_span(
+    provider: TracerProvider,
+    run_id: str,
+    source_provider: str = "gcp",
+    target_provider: str = "aws",
+) -> Iterator[Span]:
+    """The one root span a pipeline run gets - every node's span is a
+    child of this. run_id is the same identifier used as the graph's
+    checkpointing thread_id, so a run can be correlated across
+    checkpoints and traces without inventing a second id."""
     tracer = provider.get_tracer(SERVICE_NAME)
-    with tracer.start_as_current_span(RUN_SPAN_NAME) as span:
+    attributes = {
+        "migration.run_id": run_id,
+        "migration.source_provider": source_provider,
+        "migration.target_provider": target_provider,
+    }
+    with tracer.start_as_current_span(RUN_SPAN_NAME, attributes=attributes) as span:
         yield span

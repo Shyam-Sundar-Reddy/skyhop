@@ -18,7 +18,7 @@ def _run_graph_with_tracing(tmp_path: Path, exporter: InMemorySpanExporter):
     compiled = compile_graph(tracer_provider=provider)
     config = {"configurable": {"thread_id": "tracing-test"}}
 
-    with run_span(provider):
+    with run_span(provider, run_id="tracing-test"):
         compiled.invoke(
             RunState(source_dir=str(FIXTURE_DIR), out_dir=str(tmp_path / "out")), config=config
         )

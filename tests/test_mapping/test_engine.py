@@ -22,6 +22,46 @@ def test_direct_attribute_copy_tier1():
     mapped = result.mapped[0]
     assert mapped.terraform_type == "aws_ebs_volume"
     assert mapped.attributes == {"size": 50, "availability_zone": "us-central1-a"}
+    assert mapped.rule_id == "gcp-compute-disk-to-aws-ebs-volume"
+    assert mapped.tier == 1
+
+
+def test_tier_is_2_when_the_rule_uses_a_lookup_table():
+    graph = ResourceGraph(
+        resources=[
+            Resource(
+                id="google_compute_instance.web",
+                kind="compute.instance",
+                source_type="google_compute_instance",
+                attributes={"machine_type": "e2-medium"},
+            )
+        ]
+    )
+    result = map_graph(graph, rules=RULES)
+    assert result.mapped[0].tier == 2
+
+
+def test_tier_is_3_when_the_rule_uses_a_relation():
+    graph = ResourceGraph(
+        resources=[
+            Resource(
+                id="google_compute_network.vpc",
+                kind="compute.network",
+                source_type="google_compute_network",
+                attributes={},
+            ),
+            Resource(
+                id="google_compute_subnetwork.app",
+                kind="compute.subnetwork",
+                source_type="google_compute_subnetwork",
+                attributes={"ip_cidr_range": "10.0.1.0/24"},
+                relations=[{"type": "references", "target": "google_compute_network.vpc"}],
+            ),
+        ]
+    )
+    result = map_graph(graph, rules=RULES)
+    subnet = next(m for m in result.mapped if m.source_id == "google_compute_subnetwork.app")
+    assert subnet.tier == 3
 
 
 def test_missing_attribute_with_on_missing_default_is_skipped_without_a_gap():
