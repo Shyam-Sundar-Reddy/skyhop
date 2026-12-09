@@ -1,0 +1,91 @@
+"""LangGraph pipeline skeleton (Phase 4.1, goal.md §12) - wraps Phases 1-3's
+parse -> map -> emit -> validate engine in an explicit graph instead of a
+straight-line script: discover -> normalize -> map -> document -> cost ->
+approve -> generate -> validate.
+
+cost and approve are pass-through stubs until Phases 5-6 add real budget
+estimation and a human-approval gate - they're wired into the graph's shape
+now so later phases only need to fill in a node body, not reshape the
+graph.
+"""
+
+from langgraph.graph import END, START, StateGraph
+from langgraph.graph.state import CompiledStateGraph
+
+from skyhop.generate import emit, find_terraform, terraform_validate
+from skyhop.mapping import map_graph
+from skyhop.pipeline.state import RunState
+from skyhop.providers.gcp import parse_directory
+from skyhop.report import build_report
+
+
+def discover(state: RunState) -> dict:
+    return {"graph": parse_directory(state.source_dir)}
+
+
+def normalize(state: RunState) -> dict:
+    # v0's parser already normalizes GCP attributes into the canonical
+    # Resource shape (goal.md §6) - nothing left to do until live discovery
+    # (Phase 5) needs real cleanup/dedup across multiple sources.
+    return {}
+
+
+def map_resources(state: RunState) -> dict:
+    return {"mapping_result": map_graph(state.graph)}
+
+
+def document(state: RunState) -> dict:
+    return {"report": build_report(state.mapping_result)}
+
+
+def cost(state: RunState) -> dict:
+    """Pass-through stub - Phase 6 adds real cost estimation."""
+    return {}
+
+
+def approve(state: RunState) -> dict:
+    """Pass-through stub - Phase 6 adds a real human-approval gate."""
+    return {}
+
+
+def generate(state: RunState) -> dict:
+    written = emit(state.mapping_result.mapped, state.out_dir)
+    return {"written_paths": [str(path) for path in written]}
+
+
+def validate(state: RunState) -> dict:
+    terraform_bin = find_terraform()
+    if terraform_bin is None:
+        return {}
+    return {"validation": terraform_validate(state.out_dir, terraform_bin=terraform_bin)}
+
+
+NODES = [
+    ("discover", discover),
+    ("normalize", normalize),
+    ("map", map_resources),
+    ("document", document),
+    ("cost", cost),
+    ("approve", approve),
+    ("generate", generate),
+    ("validate", validate),
+]
+
+
+def build_graph() -> StateGraph:
+    """The uncompiled graph - exposed separately from compile_graph() so a
+    caller can attach a checkpointer, interrupt points, etc. before
+    compiling."""
+    graph = StateGraph(RunState)
+    for name, node in NODES:
+        graph.add_node(name, node)
+
+    graph.add_edge(START, NODES[0][0])
+    for (name, _), (next_name, _) in zip(NODES[:-1], NODES[1:], strict=True):
+        graph.add_edge(name, next_name)
+    graph.add_edge(NODES[-1][0], END)
+    return graph
+
+
+def compile_graph(**compile_kwargs) -> CompiledStateGraph:
+    return build_graph().compile(**compile_kwargs)
